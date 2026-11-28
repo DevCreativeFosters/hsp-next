@@ -121,7 +121,10 @@
       border-radius: 16px;
       margin: 5px 0 0;
       background: #fff;
-      max-height: 133px;
+
+      // Tall enough to show the whole Products-menu list (~10 items)
+      // without scrolling; still scrolls if the list grows.
+      max-height: 340px;
       min-width: 230px;
       overflow: auto;
 

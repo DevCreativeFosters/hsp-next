@@ -2,9 +2,11 @@ import { Suspense } from 'react';
 
 import { StoreLocatorProvider } from '@contexts/store-locator';
 
+import { getMenu } from '@lib/api/get-menu';
 import { getPageData } from '@lib/api/get-page-data';
 import { getSeoByUri } from '@lib/api/get-seo-by-uri';
 import { getStores } from '@lib/api/get-stores';
+import getProductsMenuCategorySlugs from '@lib/get-products-menu-category-slugs';
 import { removeLeadingSlash } from '@lib/helpers';
 import { prepareSchemas } from '@lib/prepare-schemas';
 import routes from '@lib/routes';
@@ -43,6 +45,18 @@ export default async function StoreLocatorPage() {
   const allStores = await getStores();
   const content = await getPageData('store-locator');
 
+  // The "Filter by In-Store Display" list only offers the products shown
+  // in the header Products menu, in the same order. A failed menu fetch
+  // falls back to every category stores carry rather than breaking the page.
+  let filterCategorySlugs = [];
+  try {
+    filterCategorySlugs = getProductsMenuCategorySlugs(
+      await getMenu('main-menu'),
+    );
+  } catch (error) {
+    console.error('Store locator: could not load the Products menu', error);
+  }
+
   return (
     <Layout
       preventHeaderCollapse
@@ -55,6 +69,7 @@ export default async function StoreLocatorPage() {
         <StoreLocatorProvider>
           <StoreLocatorResultsAndMap
             allLocations={allStores}
+            filterCategorySlugs={filterCategorySlugs}
             hideOnMobile={false}
             label="Locate your store"
             minHeightLarge

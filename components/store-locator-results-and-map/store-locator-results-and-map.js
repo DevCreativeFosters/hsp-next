@@ -21,6 +21,7 @@ import styles from './store-locator-results-and-map.module.scss';
 
 export default function StoreLocatorResultsAndMap({
   allLocations,
+  filterCategorySlugs = [],
   hideOnMobile,
   label,
   noPadding,
@@ -67,17 +68,31 @@ export default function StoreLocatorResultsAndMap({
     function initializeAndSyncLocations() {
       const locationList = normalizeStores(allLocations, searchGeolocation);
 
-      const uniqueCategories = [
-        ...new Set(
-          locationList
-            .flatMap(store =>
-              store.displays?.map(d => d.productCategory?.nodes[0]?.name),
-            )
-            .filter(Boolean),
-        ),
-      ];
+      // slug -> name for every category any store has on display.
+      const categories = new Map();
+      locationList.forEach(store => {
+        store.displays?.forEach(display => {
+          const category = display.productCategory?.nodes?.[0];
+          if (category?.name) {
+            categories.set(category.slug || category.name, category.name);
+          }
+        });
+      });
 
-      setOptions(uniqueCategories);
+      // Only offer what the header Products menu shows, in menu order
+      // (Electric Roller Cover first), so spare parts and regional
+      // variants like "Series 2 Receiver" or "NZ Load Slide" stay out.
+      let entries = [...categories.entries()];
+      if (filterCategorySlugs.length) {
+        entries = entries
+          .filter(([slug]) => filterCategorySlugs.includes(slug))
+          .sort(
+            ([a], [b]) =>
+              filterCategorySlugs.indexOf(a) - filterCategorySlugs.indexOf(b),
+          );
+      }
+
+      setOptions(entries.map(([, name]) => name));
 
       setAllMapLocations(locationList);
 
@@ -91,7 +106,13 @@ export default function StoreLocatorResultsAndMap({
         setFilteredLocations(locationList);
       }
     },
-    [allLocations, searchGeolocation, setAllMapLocations, setFilteredLocations],
+    [
+      allLocations,
+      filterCategorySlugs,
+      searchGeolocation,
+      setAllMapLocations,
+      setFilteredLocations,
+    ],
   );
 
   useEffect(
