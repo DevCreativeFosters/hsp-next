@@ -92,17 +92,6 @@ const OUT_ORDERS = `
   }
 `;
 
-const GENERATE_ORDER_PDF = `
-  mutation GenerateOrderPDF($orderId: Int!) {
-    generateOrderPDF(input: { orderId: $orderId }) {
-      success
-      message
-      pdfUrl
-      debug
-    }
-  }
-`;
-
 const UPDATE_ORDER_STATUS = `
   mutation UpdateOrderStatus($orderId: Int!, $status: String!) {
     updateOrderStatus(
@@ -150,24 +139,6 @@ function Order({ item, received = false, returnRequest = false }) {
     'local-installation': 'Local Installation',
     'pickup-from-hsp': `Pickup From ${item?.store_name}`,
   };
-
-  async function handleDownloadInvoice() {
-    try {
-      const res = await fetchAPI(GENERATE_ORDER_PDF, {
-        variables: { orderId: item.order_id },
-      });
-
-      const pdf = res?.generateOrderPDF;
-
-      if (pdf?.success && pdf.pdfUrl) {
-        window.open(pdf.pdfUrl, '_blank');
-      } else {
-        console.error('PDF generation failed:', pdf?.message);
-      }
-    } catch (err) {
-      console.error('Error downloading invoice:', err);
-    }
-  }
 
   async function handleUpdateStatus(status) {
     try {
@@ -401,9 +372,8 @@ function Order({ item, received = false, returnRequest = false }) {
             )}
           </div>
           <div className={styles.orderBottom}>
-            <button className={styles.button} onClick={handleDownloadInvoice}>
-              Download Invoice
-            </button>
+            {/* No "Download Invoice": WordPress-generated invoices must
+                not be shown to customers, dealers or B2B accounts. */}
             <button
               className={styles.outlineButton}
               onClick={() => setShowProducts(!showProducts)}
@@ -693,14 +663,13 @@ function Orders() {
     );
   };
 
-  // Dealer-specific tab set per Figma node 764:23638 — three
-  // pills (Outstanding | All Orders | Invoices) instead of the
-  // B2B Received/Placed/Completed split. Dealers don't receive
-  // customer orders (that's a store thing), so "Outstanding"
-  // just means their own not-yet-completed orders. "Invoices"
-  // reuses the completed pool for now — those are the orders
-  // that have been invoiced. If Lokesh exposes a dedicated
-  // invoices resolver later we can swap the data source.
+  // Dealer-specific tab set — three pills (Outstanding | All
+  // Orders | Completed) instead of the B2B Received/Placed/
+  // Completed split. Dealers don't receive customer orders
+  // (that's a store thing), so "Outstanding" just means their own
+  // not-yet-completed orders. The third tab was "Invoices" in
+  // Figma 764:23638; renamed to "Completed" because WordPress-
+  // generated invoices are no longer shown anywhere on the site.
   const dealerTabs = [
     {
       content: (
@@ -723,11 +692,11 @@ function Orders() {
     {
       content: (
         <CheckNoOrders orders={completedOrders}>
-          <h3>No invoices yet</h3>
+          <h3>No completed orders yet</h3>
         </CheckNoOrders>
       ),
-      slug: 'invoices',
-      title: 'Invoices',
+      slug: 'completed',
+      title: 'Completed',
     },
   ];
 
@@ -785,7 +754,7 @@ function Orders() {
   } else {
     // Role-based tab set:
     //   retail  → Current / Completed / All Orders / Returns
-    //   dealer  → Outstanding / All Orders / Invoices  (Figma 764:23638)
+    //   dealer  → Outstanding / All Orders / Completed
     //   b2b     → Outstanding Received / Placed / Completed
     const tabsForRole =
       role === 'retail' ? retailTabs : role === 'dealer' ? dealerTabs : b2bTabs;

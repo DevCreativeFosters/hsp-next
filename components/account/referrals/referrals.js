@@ -83,17 +83,6 @@ const UpdateIsWon = `
   }
 `;
 
-const GENERATE_ORDER_PDF = `
-  mutation GenerateOrderPDF($orderId: Int!) {
-    generateOrderPDF(input: { orderId: $orderId }) {
-      success
-      message
-      pdfUrl
-      debug
-    }
-  }
-`;
-
 function Order({ item, onStatusChange }) {
   const [showProducts, setShowProducts] = useState(false);
   const { user } = useUserContext();
@@ -106,24 +95,6 @@ function Order({ item, onStatusChange }) {
   const [customerContacted, setCustomerContacted] = useState(
     item?.marksAsContact,
   );
-
-  // async function handleDownloadInvoice() {
-  //   try {
-  //     const res = await fetchAPI(GENERATE_ORDER_PDF, {
-  //       variables: { orderId: item.order_id },
-  //     });
-
-  //     const pdf = res?.generateOrderPDF;
-
-  //     if (pdf?.success && pdf.pdfUrl) {
-  //       window.open(pdf.pdfUrl, '_blank');
-  //     } else {
-  //       console.error('PDF generation failed:', pdf?.message);
-  //     }
-  //   } catch (err) {
-  //     console.error('Error downloading invoice:', err);
-  //   }
-  // }
 
   async function handleContact(id, value) {
     try {
@@ -291,11 +262,6 @@ function Order({ item, onStatusChange }) {
             </div>
           </div>
           <div className={styles.orderBottom}>
-            {/*
-            <button className={styles.button}>
-              Download Invoice
-            </button>
-            */}
             <button
               className={styles.outlineButton}
               onClick={() => setShowProducts(!showProducts)}

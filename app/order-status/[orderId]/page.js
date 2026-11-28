@@ -3,7 +3,6 @@ import Image from 'next/image';
 import { fetchAPI } from '@lib/fetch-api';
 
 import Container from '@components/container/container';
-import DownloadInvoiceButton from '@components/download-invoice/download-invoice';
 import Layout from '@components/layout/layout';
 
 import OrderImg from '@assets/images/WideSHotExt1.png';
@@ -91,14 +90,11 @@ async function page({ params }) {
                   </strong>
                 </p>
               )}
-              <div className={styles.btns}>
-                <DownloadInvoiceButton orderId={orderId} />
-                {/* Guest-only — client component reads localStorage
-                    on hydrate and only renders the black CTA when
-                    the buyer isn't logged in. Prompts them to
-                    register so future orders are easier to track. */}
-                {/* <CreateAccountCta /> */}
-              </div>
+              {/* No invoice download here: WordPress-generated invoices
+                  must not be shown to customers.
+                  Guest-only "Create an account" CTA is disabled; to bring
+                  it back, render <CreateAccountCta /> inside
+                  <div className={styles.btns}>. */}
             </div>
           </div>
         </section>
