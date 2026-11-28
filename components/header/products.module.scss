@@ -16,7 +16,7 @@
   transition: opacity 150ms;
   opacity: 0;
   pointer-events: none;
-  border-bottom: solid 3px #c00;
+  border-bottom: solid 3px var(--color-primary-100);
 
   @media (width<=1799px) {
     max-width: 1240px;
@@ -98,7 +98,7 @@
     &.active {
       color: #fff;
       background: #1a1a1a;
-      border-left-color: #c00;
+      border-left-color: var(--color-primary-100);
       font-weight: 600;
     }
 
@@ -208,7 +208,7 @@
         font-weight: 600;
         padding: 5px 8px 4px 10px;
         border-radius: 8px;
-        color: #c00;
+        color: var(--color-primary-100);
         background: transparent;
         display: flex;
         align-items: center;
@@ -228,12 +228,12 @@
         svg {
           path {
             transition: 0.5s all;
-            fill: #c00;
+            fill: var(--color-primary-100);
           }
         }
 
         &:hover {
-          background: #c00;
+          background: var(--color-primary-100);
           color: #fff;
 
           svg {
@@ -339,9 +339,9 @@
       }
 
       &:hover {
-        background: #c00;
+        background: var(--color-primary-100);
         color: #fff;
-        border-color: #c00;
+        border-color: var(--color-primary-100);
       }
     }
   }
@@ -356,7 +356,7 @@
     a {
       display: inline-flex;
       align-items: center;
-      color: #c00;
+      color: var(--color-primary-100);
       transition: 0.5s all;
       font-size: 15px;
       font-weight: 600;
@@ -371,7 +371,7 @@
 
         path {
           transition: 0.5s all;
-          fill: #c00;
+          fill: var(--color-primary-100);
         }
 
         @include bp-below(full) {

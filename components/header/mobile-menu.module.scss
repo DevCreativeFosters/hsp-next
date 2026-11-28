@@ -201,7 +201,7 @@
           transform: rotate(90deg);
 
           path {
-            fill: #e60012;
+            fill: var(--color-primary-100);
           }
         }
       }
@@ -285,7 +285,7 @@
 
         .rightSide {
           a {
-            color: #e60012;
+            color: var(--color-primary-100);
             font-family: var(--font-primary);
             font-size: 13px;
             font-weight: 400;
@@ -300,7 +300,7 @@
               position: static;
 
               path {
-                fill: #e60012;
+                fill: var(--color-primary-100);
               }
             }
           }

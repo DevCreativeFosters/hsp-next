@@ -169,7 +169,7 @@
 
   button {
     &.tertiary {
-      background: #f00 !important;
+      background: var(--color-primary-100) !important;
     }
   }
 
