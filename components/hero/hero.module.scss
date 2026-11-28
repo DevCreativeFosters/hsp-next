@@ -169,14 +169,19 @@
   display: none;
 
   @include bp(medium) {
-    position: relative;
+    position: absolute;
+    inset: 0;
     z-index: 2;
     width: 95%;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    height: 100%;
     margin: 0 auto;
+    pointer-events: none;
+
+    button {
+      pointer-events: auto;
+    }
   }
 }
 
