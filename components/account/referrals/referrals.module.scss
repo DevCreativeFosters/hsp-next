@@ -506,6 +506,16 @@
                     margin-bottom: 5px;
                     max-width: 100%;
                   }
+
+                  &.productLink {
+                    cursor: pointer;
+                    transition: color 150ms;
+
+                    &:hover {
+                      color: var(--color-primary-100);
+                      text-decoration: underline;
+                    }
+                  }
                 }
 
                 p {

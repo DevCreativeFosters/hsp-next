@@ -1469,10 +1469,17 @@ function CheckoutForm() {
     }
   };
 
+  // Reset the "shipping same as billing" toggle whenever the delivery
+  // option changes. Drop-shipping always ships to the customer's own
+  // address, so it must stay false there: this parent effect runs AFTER
+  // the Delivery drawer's mount effect (which sets it to false), and
+  // forcing true here hid the Shipping Info fields in production builds.
+  // Dev only looked fine because Strict Mode re-runs the drawer's effect.
   useEffect(() => {
     setFormData(prev => ({
       ...prev,
-      delivery_same_as_billing: true,
+      delivery_same_as_billing:
+        formData?.orderType !== 'drop-shipping-to-customer',
     }));
   }, [formData?.orderType]);
 
@@ -2557,16 +2564,6 @@ function CheckoutForm() {
                         src={PaypalIcon}
                         width={112}
                       />
-                    </div>
-                    <div className={styles.payBox}>
-                      <input
-                        checked={formData.payment_method === 'cod'}
-                        name="payment_method"
-                        onChange={handleRadioChange}
-                        type="radio"
-                        value="cod"
-                      />
-                      <span>COD (Cash on Delivery)</span>
                     </div>
                   </div>
 

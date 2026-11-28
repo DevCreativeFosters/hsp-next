@@ -106,12 +106,19 @@
         }
 
         .tabButton {
-          // flex: 1 (was width: auto) — each pill takes an equal
-          // share of the strip so Outstanding / All Orders /
-          // Invoices spread out evenly instead of clustering on
-          // the left. text-align centres the label inside its
-          // pill.
-          flex: 1;
+          // flex: 1 1 auto — each pill starts at its label's width
+          // and the leftover strip space is split equally between
+          // them, so every label gets the same breathing room on
+          // both sides. Plain flex: 1 gave every pill the SAME
+          // width, which crammed long labels ("Outstanding Orders
+          // Received") against their neighbours while short ones
+          // ("Completed") floated in empty space.
+          flex: 1 1 auto;
+
+          // Override the vertical-tabs `width: 100%` below — with a
+          // flex-basis of auto it made every pill start at the same
+          // width and cancelled out the content-based sizing.
+          width: auto;
 
           // min-width:0 lets the pill shrink below its intrinsic
           // content width — Completed is wider than the other

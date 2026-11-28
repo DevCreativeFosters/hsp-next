@@ -735,7 +735,9 @@ function Orders() {
     {
       content: (
         <CheckNoOrders orders={outOrders} received={true}>
-          <h3>Looks like didn&apos;t receive an order yet</h3>
+          <h3>
+            Looks like you haven&apos;t recieved an order yet, stay tuned!
+          </h3>
         </CheckNoOrders>
       ),
       slug: 'outstandingordersreceived',

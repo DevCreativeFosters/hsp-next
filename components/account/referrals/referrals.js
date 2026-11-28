@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 
 import { clsx } from 'clsx';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 
 import { useUserContext } from '@contexts/user';
 
@@ -40,6 +41,7 @@ const GET_REFERRALS = `
       variants {
         productId
         productName
+        modelLink
         variantName
         variantSlug
         sku
@@ -95,6 +97,7 @@ const GENERATE_ORDER_PDF = `
 function Order({ item, onStatusChange }) {
   const [showProducts, setShowProducts] = useState(false);
   const { user } = useUserContext();
+  const router = useRouter();
   const total = item?.variants.reduce(
     (acc, curr) => acc + (curr.price + curr.installation + curr.freight),
     0,
@@ -315,7 +318,16 @@ function Order({ item, onStatusChange }) {
                   <div className={styles.info}>
                     <div className={styles.desc}>
                       <div className={styles.left}>
-                        <h6>{item.productName}</h6>
+                        <h6
+                          className={clsx(item.modelLink && styles.productLink)}
+                          onClick={
+                            item.modelLink
+                              ? () => router.push(item.modelLink)
+                              : undefined
+                          }
+                        >
+                          {item.productName}
+                        </h6>
                         <p>SKU: {item.sku}</p>
                       </div>
                       <div className={styles.right}>
