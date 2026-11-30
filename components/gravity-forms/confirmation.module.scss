@@ -9,6 +9,13 @@
   @include bp(large) {
     padding: 0;
   }
+
+  // Title + description sit tight together; the outer gap spaces the button.
+  .message {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
   /* stylelint-disable selector-pseudo-class-no-unknown, selector-class-pattern */
   :global(.gform_confirmation_message) {
     display: flex;

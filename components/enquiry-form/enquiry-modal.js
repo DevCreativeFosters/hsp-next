@@ -20,7 +20,7 @@ import StoreSearchControls from '@components/store-search-controls/store-search-
 import ResultsStoreTile from '@components/store-tile/result-store-tile';
 import Tooltip from '@components/tooltip/tooltip';
 
-import DecorationImage from '@assets/images/bg-offroad.png';
+import DecorationImage from '@assets/images/enquiry-success-banner.jpg';
 
 import styles from './enquiry-modal.module.scss';
 import EnquiryProduct from './enquiry-product';
@@ -150,10 +150,9 @@ export default function EnquiryModal({
           <div className={styles.header}>
             <div className={styles.decorativeBackground}>
               <Image
-                alt="Ford Raptor off-roading through the mud"
-                height={406}
-                src={DecorationImage.src}
-                width={230}
+                alt="HSP-equipped utes with Roll R Covers lined up in the showroom"
+                sizes="(min-width: 1280px) 1320px, 100vw"
+                src={DecorationImage}
               />
             </div>
 

@@ -10,7 +10,7 @@ export default function Confirmation({
 }) {
   return (
     <div className={styles.confirmation}>
-      {parse(content)}
+      <div className={styles.message}>{parse(content)}</div>
       <Button leftIcon="arrow-backward" onClick={resetForm} size="large">
         Back to the form
       </Button>
