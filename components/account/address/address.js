@@ -9,6 +9,7 @@ import { useUserContext } from '@contexts/user';
 import { getDealerStoreAddress } from '@lib/api/get-dealer-store-address';
 import { getStoreById } from '@lib/api/get-store-by-id';
 import { getStoreByUserId } from '@lib/api/get-store-by-user-id';
+import { AU_STATES, toStateCode, toStateName } from '@lib/au-states';
 import { fetchAPI } from '@lib/fetch-api';
 
 import Button from '@components/button/button';
@@ -53,8 +54,204 @@ const GET_USER_ADDRESS = `
   }
 `;
 
-function AddressForm({ data }) {
+const UPDATE_USER_ADDRESS = `
+  mutation UpdateUserAddress($input: UpdateUserAddressInput!) {
+    updateUserAddress(input: $input) {
+      success
+      message
+    }
+  }
+`;
+
+// userAddress (retail) returns WooCommerce keys; the mutation takes
+// `<prefix>_address` for address_1. Map one side into mutation input,
+// leaving out empty values so nothing gets blanked by accident. State is
+// sent as the WooCommerce code ("VIC"); older saves hold the name
+// ("Victoria"), which wp-admin's state dropdown can't match.
+function toMutationFields(prefix, addr) {
+  const fields = {
+    address: addr?.address_1,
+    address_2: addr?.address_2,
+    city: addr?.city,
+    country: addr?.country,
+    email: prefix === 'billing' ? addr?.email : undefined,
+    first_name: addr?.first_name,
+    last_name: addr?.last_name,
+    phone: addr?.phone,
+    postcode: addr?.postcode,
+    state: addr?.state ? toStateCode(addr.state) : addr?.state,
+  };
+  return Object.fromEntries(
+    Object.entries(fields)
+      .filter(([, v]) => v !== undefined && v !== null)
+      .map(([k, v]) => [`${prefix}_${k}`, v]),
+  );
+}
+
+function AddressForm({ data, onSave }) {
   const { user } = useUserContext();
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const startEditing = () => {
+    setDraft({
+      address_1: data?.address_1 || '',
+      address_2: data?.address_2 || '',
+      city: data?.city || '',
+      country: data?.country || 'AU',
+      postcode: data?.postcode || '',
+      state: toStateCode(data?.state),
+    });
+    setError('');
+    setIsEditing(true);
+  };
+
+  const handleChange = e => {
+    const { name, value } = e.target;
+    setDraft(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async e => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    const result = await onSave(draft);
+    setSaving(false);
+    if (result?.success) {
+      setIsEditing(false);
+    } else {
+      setError(result?.message || 'Could not save the address. Try again.');
+    }
+  };
+
+  if (isEditing) {
+    const canSave =
+      draft.address_1 && draft.city && draft.state && draft.postcode;
+    return (
+      <form className={styles.editForm} onSubmit={handleSubmit}>
+        <div className={styles.info}>
+          <div className={styles.halfColInfo}>
+            <div className={styles.colInfo}>
+              <label className={styles.dRow}>
+                <span className={styles.dTitle}>Street Address</span>
+                <span className={styles.dDesc}>
+                  <input
+                    autoComplete="address-line1"
+                    autoFocus
+                    name="address_1"
+                    onChange={handleChange}
+                    required
+                    type="text"
+                    value={draft.address_1}
+                  />
+                </span>
+              </label>
+            </div>
+            <div className={styles.colInfo}>
+              <label className={styles.dRow}>
+                <span className={styles.dTitle}>Apt/Unit</span>
+                <span className={styles.dDesc}>
+                  <input
+                    autoComplete="address-line2"
+                    name="address_2"
+                    onChange={handleChange}
+                    type="text"
+                    value={draft.address_2}
+                  />
+                </span>
+              </label>
+            </div>
+            <div className={styles.colInfo}>
+              <label className={styles.dRow}>
+                <span className={styles.dTitle}>City</span>
+                <span className={styles.dDesc}>
+                  <input
+                    autoComplete="address-level2"
+                    name="city"
+                    onChange={handleChange}
+                    required
+                    type="text"
+                    value={draft.city}
+                  />
+                </span>
+              </label>
+            </div>
+            <div className={styles.colInfo}>
+              <label className={styles.dRow}>
+                <span className={styles.dTitle}>State</span>
+                <span className={styles.dDesc}>
+                  <select
+                    name="state"
+                    onChange={handleChange}
+                    required
+                    value={draft.state}
+                  >
+                    <option value="">Select state</option>
+                    {AU_STATES.map(s => (
+                      <option key={s.isoCode} value={s.isoCode}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+              </label>
+            </div>
+            <div className={styles.colInfo}>
+              <label className={styles.dRow}>
+                <span className={styles.dTitle}>Country</span>
+                <span className={styles.dDesc}>
+                  <select
+                    name="country"
+                    onChange={handleChange}
+                    value={draft.country}
+                  >
+                    <option value="AU">Australia</option>
+                  </select>
+                </span>
+              </label>
+            </div>
+            <div className={styles.colInfo}>
+              <label className={styles.dRow}>
+                <span className={styles.dTitle}>Post Code</span>
+                <span className={styles.dDesc}>
+                  <input
+                    autoComplete="postal-code"
+                    inputMode="numeric"
+                    name="postcode"
+                    onChange={handleChange}
+                    required
+                    type="text"
+                    value={draft.postcode}
+                  />
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
+        {error && <p className={styles.editError}>{error}</p>}
+        <div className={styles.editActions}>
+          <Button
+            disabled={!canSave || saving}
+            isBusy={saving}
+            size="large"
+            type="submit"
+          >
+            {saving ? 'Saving…' : 'Save Address'}
+          </Button>
+          <Button
+            disabled={saving}
+            onClick={() => setIsEditing(false)}
+            size="large"
+            variant="secondary"
+          >
+            Cancel
+          </Button>
+        </div>
+      </form>
+    );
+  }
 
   return (
     <>
@@ -96,7 +293,9 @@ function AddressForm({ data }) {
             <div className={styles.dRow}>
               <div className={styles.dTitle}>State</div>
               <div className={styles.dDesc}>
-                <strong>{data?.state ?? data?.stateMy ?? data?.stateNz}</strong>
+                <strong>
+                  {toStateName(data?.state) || (data?.stateMy ?? data?.stateNz)}
+                </strong>
               </div>
             </div>
           </div>
@@ -118,8 +317,10 @@ function AddressForm({ data }) {
           </div>
         </div>
       </div>
-      {user?.role === 'retail' && (
-        <Button size="large">Edit Saved Address</Button>
+      {user?.role === 'retail' && onSave && (
+        <Button onClick={startEditing} size="large">
+          Edit Saved Address
+        </Button>
       )}
       {(user?.role === 'b2b' || user?.role === 'dealer') && (
         <div className={styles.bottomText}>
@@ -320,18 +521,69 @@ function Address() {
     }
   }, [user?.id, user?.role, user?.token]);
 
+  // Retail only (B2B/dealer addresses are managed by HSP). Sends both
+  // sides with the edited one swapped in, so the save is safe whether the
+  // resolver merges the input or overwrites every field it is given.
+  const saveRetailAddress = type => async draft => {
+    const edited = {
+      ...(type === 'billing' ? billing : shipping),
+      ...draft,
+    };
+    const nextBilling = type === 'billing' ? edited : billing;
+    const nextShipping = type === 'shipping' ? edited : shipping;
+    try {
+      const res = await fetchAPI(UPDATE_USER_ADDRESS, {
+        authToken: user?.token,
+        variables: {
+          input: {
+            userId: Number(user.id),
+            ...toMutationFields('billing', nextBilling),
+            ...toMutationFields('shipping', nextShipping),
+          },
+        },
+      });
+      const result = res?.updateUserAddress;
+      if (result?.success) {
+        setBilling(nextBilling);
+        setShipping(nextShipping);
+        // Checkout paints from this cache first; drop it so the next
+        // visit picks up the new address.
+        try {
+          localStorage.removeItem(`hsp_checkout_contact_${user.id}`);
+        } catch {
+          /* storage unavailable */
+        }
+      }
+      return result;
+    } catch (e) {
+      console.error('[Address] updateUserAddress failed:', e);
+      return { message: e?.message, success: false };
+    }
+  };
+  const isRetail = user?.role === 'retail';
+
   if (loading) return <Loading color="white" size="large" />;
   return (
     <div className={styles.addressBlock}>
       <Tabs
         tabs={[
           {
-            content: <AddressForm data={shipping} />,
+            content: (
+              <AddressForm
+                data={shipping}
+                onSave={isRetail ? saveRetailAddress('shipping') : null}
+              />
+            ),
             slug: 'deliveryaddress',
             title: 'Delivery Address',
           },
           {
-            content: <AddressForm data={billing} />,
+            content: (
+              <AddressForm
+                data={billing}
+                onSave={isRetail ? saveRetailAddress('billing') : null}
+              />
+            ),
             slug: 'billingaddress',
             title: 'Billing Address',
           },
