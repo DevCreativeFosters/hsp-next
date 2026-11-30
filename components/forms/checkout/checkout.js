@@ -256,7 +256,10 @@ function CheckoutForm() {
   };
 
   const checkEmailExists = async emailToCheck => {
-    if (!emailToCheck || !emailToCheck.includes('@')) {
+    // Already logged in: nothing to offer. The lookup runs without the
+    // auth token, so WP would report isLoggedIn: false and pop the
+    // "log in to autofill" prompt at a user who is already logged in.
+    if (user?.id || !emailToCheck || !emailToCheck.includes('@')) {
       setCustomerLookup(null);
       return;
     }
@@ -407,6 +410,7 @@ function CheckoutForm() {
   };
 
   const showInlineLoginPrompt =
+    !user?.id &&
     customerLookup?.exists &&
     customerLookup?.isLoggedIn === false &&
     !inlinePromptDismissed;
