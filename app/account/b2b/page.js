@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 
 import { getPageData } from '@lib/api/get-page-data';
+import { getWarrantyProcedures } from '@lib/api/get-warranty-procedures';
 import { renderBlock } from '@lib/block';
 
 import AccountDetails from '@components/account/account-details/account-details';
@@ -10,15 +11,11 @@ import Orders from '@components/account/orders/orders';
 import OrdersSidebarBadge from '@components/account/orders/orders-sidebar-badge';
 import Referrals from '@components/account/referrals/referrals';
 import StoreResources from '@components/account/store-resources/store-resources';
+import WarrantyProcedures from '@components/account/warranty-procedures/warranty-procedures';
 import WishlistItems from '@components/account/wishlist-items/wishlist-items';
 import Container from '@components/container/container';
 import Layout from '@components/layout/layout';
 import Tabs from '@components/tabs/tabs';
-
-import LinkIcon from '@assets/icons/link-icon.svg';
-import PdfIcon from '@assets/icons/pdf-icon.svg';
-
-import styles from './b2b.module.scss';
 
 export default async function RetailPage() {
   // WP can fail or return null/undefined for this page when the editor hasn't
@@ -36,6 +33,7 @@ export default async function RetailPage() {
   const contentBlocks = blocks.length
     ? await Promise.all(blocks.map(renderBlock))
     : [];
+  const warrantyProcedures = await getWarrantyProcedures('/account/b2b');
 
   return (
     <Layout title="B2B Account">
@@ -82,46 +80,7 @@ export default async function RetailPage() {
               content: (
                 <Fragment>
                   {contentBlocks?.[0] ?? null}
-                  <div className={styles.warrantyBlock}>
-                    <h3 className={styles.sectionTitle}>Warranty Procedures</h3>
-                    <p>
-                      At HSP Vehicle Accessories, we take immense pride in our
-                      after-sales service, ensuring that our customers receive
-                      exceptional support long after their purchase. We’ve
-                      established clear and thorough warranty procedures,
-                      ensuring prompt resolution of any issues that may arise.
-                    </p>
-                    <ul>
-                      <li>
-                        <PdfIcon />
-                        <a href="#">Roll Cover Warranty Guide</a>
-                      </li>
-                      <li>
-                        <PdfIcon />
-                        <a href="#">Load Racks and Load Bar Warranty Guide</a>
-                      </li>
-                      <li>
-                        <PdfIcon />
-                        <a href="#">Armour Bar Warranty Guide</a>
-                      </li>
-                      <li>
-                        <PdfIcon />
-                        <a href="#">Load Slide Warranty Guide</a>
-                      </li>
-                      <li>
-                        <PdfIcon />
-                        <a href="#">Tail Lock Warranty Guide</a>
-                      </li>
-                      <li>
-                        <PdfIcon />
-                        <a href="#">Tail Assist Warranty Guide </a>
-                      </li>
-                      <li>
-                        <LinkIcon />
-                        <a href="#">Spare Parts Price List</a>
-                      </li>
-                    </ul>
-                  </div>
+                  <WarrantyProcedures data={warrantyProcedures} />
                 </Fragment>
               ),
               slug: 'support',
