@@ -16,6 +16,7 @@ import { getMenu } from '@lib/api/get-menu';
 import { getMenuDropdownProducts } from '@lib/api/get-menu-dropdown-products';
 import { getProductCategories } from '@lib/api/get-product-categories';
 import { getStores } from '@lib/api/get-stores';
+import getProductsMenuCategorySlugs from '@lib/get-products-menu-category-slugs';
 import { getExcludeTree, sortMainProductCategories } from '@lib/helpers';
 import normalizeMainMenu from '@lib/normalize-main-menu';
 import normalizeProductData from '@lib/normalize-product-data';
@@ -167,11 +168,25 @@ export default function Layout({
     }
   });
   const mainProductCategoryIds = data.mainProductCategories.map(({ id }) => id);
-  const productSubCategories = data?.productCategories.filter(
+  let productSubCategories = data?.productCategories.filter(
     ({ id, parent }) =>
       mainProductCategoryIds.includes(parent?.node?.id) &&
       !data.excludeChildrenId.includes(id),
   );
+
+  // Form product dropdowns (e.g. Register Your Product) only offer the main
+  // products shown in the header Products menu, in menu order, so spare
+  // parts, regional variants and catch-all categories stay out. Same rule as
+  // the store locator filter. Falls back to the full list if the menu is empty.
+  const productsMenuSlugs = getProductsMenuCategorySlugs(data.mainMenu);
+  if (productsMenuSlugs.length) {
+    productSubCategories = productSubCategories
+      .filter(({ slug }) => productsMenuSlugs.includes(slug))
+      .sort(
+        (a, b) =>
+          productsMenuSlugs.indexOf(a.slug) - productsMenuSlugs.indexOf(b.slug),
+      );
+  }
 
   const promoBanner = {
     backgroundColor: data?.globalOptions?.promoBackgroundColor,
