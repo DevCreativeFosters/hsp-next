@@ -126,6 +126,18 @@ const GET_STORE_BY_USER_ID = `
   }
 `;
 
+// The logged-in user's pricing tier (Users → Edit → Pricing Tier in WP)
+// and, when one is uploaded for that tier, a signed link to its price
+// list PDF (valid 1–2 days, so fetched fresh on each visit).
+const MY_PRICING_TIER = `
+  query MyPricingTier {
+    myPricingTier {
+      name
+      pdfUrl
+    }
+  }
+`;
+
 const REQUEST_DISPLAY_PRICING = `
   mutation {
     requestDisplayPricing(input: {}) {
@@ -259,6 +271,37 @@ function AccountDetails() {
     // hydrate (was previously a one-shot mount-only fetch).
   }, [user?.role, user?.token]);
 
+  // The price list button and pricing tier are for B2B accounts only.
+  const isB2B = user?.role === 'b2b';
+  const [pricingTier, setPricingTier] = useState(null);
+
+  useEffect(() => {
+    if (!isB2B || !user?.token) {
+      setPricingTier(null);
+      return undefined;
+    }
+
+    let cancelled = false;
+    fetchAPI(MY_PRICING_TIER, { authToken: user.token })
+      .then(res => {
+        if (!cancelled) setPricingTier(res?.myPricingTier ?? null);
+      })
+      .catch(e => console.error('Error getting pricing tier:', e));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isB2B, user?.token]);
+
+  // Prefer the tier's own price list; fall back to the file attached to
+  // the store.
+  const priceListUrl = isB2B
+    ? pricingTier?.pdfUrl || storeDetails?.priceList?.mediaItemUrl || null
+    : null;
+  const priceListLabel = pricingTier?.name
+    ? `Access ${pricingTier.name} Price List Here`
+    : 'Access Price List Here';
+
   const [showThanks, setShowThanks] = useState(false);
 
   const handleClick = async () => {
@@ -329,9 +372,9 @@ function AccountDetails() {
           </h2>
 
           {(storeDetails?.storeCategories?.nodes?.length > 0 ||
-            storeDetails?.priceList) && (
+            priceListUrl) && (
             <div className={styles.customBtns}>
-              {storeDetails.storeCategories.nodes.map((category, index) => (
+              {storeDetails?.storeCategories?.nodes?.map((category, index) => (
                 <a
                   className={styles.goldButton}
                   href="#"
@@ -349,10 +392,11 @@ function AccountDetails() {
                   {category.name}
                 </a>
               ))}
-              {storeDetails?.priceList?.mediaItemUrl && (
+              {priceListUrl && (
                 <Link
                   className={clsx(styles.goldButton, styles.priceListBtn)}
-                  href={storeDetails?.priceList?.mediaItemUrl}
+                  href={priceListUrl}
+                  rel="noopener noreferrer"
                   target="_blank"
                 >
                   <svg
@@ -367,7 +411,7 @@ function AccountDetails() {
                       fill="black"
                     />
                   </svg>
-                  Access Platinum Price List Here
+                  {priceListLabel}
                 </Link>
               )}
             </div>
