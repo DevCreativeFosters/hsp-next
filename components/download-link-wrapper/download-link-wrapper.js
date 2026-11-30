@@ -10,7 +10,7 @@ export default function DownloadLinkWrapper({
   blockName,
   children,
   context,
-  tagId = '',
+  tagId,
 }) {
   const containerRef = useRef();
   useEffect(function replaceLinks() {
@@ -19,14 +19,31 @@ export default function DownloadLinkWrapper({
 
   const { Modal, onDownloadFileClick } = useDownloadFileClick(context);
 
+  // The block's "Tag Id" from WP, so /page/#tag-id scrolls to it. Editors
+  // may type it with a leading "#" or spaces; no Tag Id means no id.
+  const anchorId =
+    tagId?.trim().replace(/^#/, '').replace(/\s+/g, '-') || undefined;
+
   const excludedBlocks = ['ChooseYourVehicle'];
 
   if (excludedBlocks.includes(blockName)) {
-    return children;
+    // These blocks stay unwrapped, so a zero-height marker above the block
+    // is the anchor instead.
+    return anchorId ? (
+      <>
+        <span
+          id={anchorId}
+          style={{ display: 'block', scrollMarginTop: '160px' }}
+        />
+        {children}
+      </>
+    ) : (
+      children
+    );
   }
   return (
     <div
-      id={tagId}
+      id={anchorId}
       onClick={onDownloadFileClick}
       ref={containerRef}
       style={{ scrollMarginTop: '160px' }}
