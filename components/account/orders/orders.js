@@ -44,6 +44,10 @@ const GET_ORDERS = `
 
         items {
           name
+          category
+          product_name
+          sku
+          variant
           quantity
           unit_price
           price
@@ -82,6 +86,10 @@ const OUT_ORDERS = `
         selected_store_user_name
         items {
           name
+          category
+          product_name
+          sku
+          variant
           quantity
           price
           total
@@ -150,7 +158,7 @@ function Order({ item, received = false, returnRequest = false }) {
         router.push('/account/retail#orderdashboard');
       }
     } catch (err) {
-      console.error('Error downloading invoice:', err);
+      console.error('Error updating order status:', err);
     }
   }
 
@@ -383,36 +391,57 @@ function Order({ item, received = false, returnRequest = false }) {
           </div>
           {showProducts && (
             <div className={styles.recentLists}>
-              {item.items.map((item, index) => (
-                <div className={styles.productBox} key={index}>
-                  <figure>
-                    <Image
-                      alt="product"
-                      height={93}
-                      src={item.image}
-                      width={100}
-                    />
-                  </figure>
-                  <div className={styles.info}>
-                    <div className={styles.desc}>
-                      <div className={styles.left}>
-                        <h6>{item.name.split(' - ')[0]}</h6>
-                        <p>SKU: {item.name.split(' - ')[1]}</p>
-                      </div>
-                      <div className={styles.right}>
-                        <div className={styles.sNo}>
-                          <p>
-                            <strong>{formatPrice(item.price)}</strong>
-                          </p>
-                          {item.installation > 0 && (
-                            <h5>+ {item.installation} Fitting</h5>
-                          )}
+              {item.items.map((item, index) => {
+                // Listed as "Electric Roller Cover for / Next Gen Ranger/
+                // Raptor for No Sports Bars" + SKU. WP sends category /
+                // product_name / sku / variant; older backends only send the
+                // "Product - variant" line title.
+                const [titleName, titleVariant] = (item.name || '').split(
+                  ' - ',
+                );
+                const productName = item.product_name || titleName;
+                const variant = item.product_name ? item.variant : titleVariant;
+
+                return (
+                  <div className={styles.productBox} key={index}>
+                    <figure>
+                      <Image
+                        alt={productName || 'product'}
+                        height={93}
+                        src={item.image}
+                        width={100}
+                      />
+                    </figure>
+                    <div className={styles.info}>
+                      <div className={styles.desc}>
+                        <div className={styles.left}>
+                          <h6>
+                            {item.category && (
+                              <>
+                                {item.category} for
+                                <br />
+                              </>
+                            )}
+                            {productName}
+                            {variant && ` for ${variant}`}
+                          </h6>
+                          {item.sku && <p>SKU: {item.sku}</p>}
+                        </div>
+                        <div className={styles.right}>
+                          <div className={styles.sNo}>
+                            <p>
+                              <strong>{formatPrice(item.price)}</strong>
+                            </p>
+                            {item.installation > 0 && (
+                              <h5>+ {item.installation} Fitting</h5>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
