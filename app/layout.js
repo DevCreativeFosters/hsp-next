@@ -1,13 +1,13 @@
-import { GoogleTagManager } from '@next/third-parties/google';
 import clsx from 'clsx';
 import { ReCaptchaProvider } from 'next-recaptcha-v3';
 import localFont from 'next/font/local';
-import Script from 'next/script';
 import NextTopLoader from 'nextjs-toploader';
 
 import { getGlobalOptions } from '@lib/api/get-global-options';
 import { GTM_ID } from '@lib/gtm-config';
 
+import ConsentGatedTags from '@components/consent-gated-tags/consent-gated-tags';
+import CookieBanner from '@components/cookie-banner/cookie-banner';
 import PreviewAlert from '@components/preview-alert/preview-alert';
 
 import '@styles/main.scss';
@@ -69,21 +69,15 @@ export default async function RootLayout({ children }) {
       data-download-file-form-id={downloadFileFormId}
       lang="en-au"
     >
-      <GoogleTagManager gtmId={GTM_ID} />
-      <Script id="gtag-user-data" strategy="afterInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', '${GTM_ID}', {'allow_enhanced_conversions': true});
-        `}
-      </Script>
       <body className="" data-rh="class">
+        {/* GTM and every tag in it only load after Accept on the banner */}
+        <ConsentGatedTags gtmId={GTM_ID} />
         <ReCaptchaProvider useEnterprise>
           <NextTopLoader color="#ed2935ff" />
           {children}
           <PreviewAlert />
           <RootLayoutClient />
+          <CookieBanner />
         </ReCaptchaProvider>
       </body>
     </html>
