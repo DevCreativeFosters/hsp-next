@@ -3,6 +3,10 @@ import { useMemo } from 'react';
 import useGravityForm from '@hooks/useGravityForm';
 
 import Select from '@components/form/select';
+import {
+  STORE_NOT_LISTED,
+  getStoreOtherFields,
+} from '@components/gravity-forms/_helpers';
 import InputWrapper from '@components/gravity-forms/input-wrapper';
 
 export default function SelectField({ field, fieldErrors, form }) {
@@ -24,7 +28,10 @@ export default function SelectField({ field, fieldErrors, form }) {
     return fieldErrors.find(fieldError => fieldError.id === field.databaseId);
   }, [field.databaseId, fieldErrors]);
 
-  const oneOfValue = field.label === 'Country' ? 2 : 1;
+  // Half width when the field is set to half in the Gravity Forms editor
+  // (same rule input-field uses), or for Country as before.
+  const oneOfValue =
+    field.layoutGridColumnSpan === 6 || field.label === 'Country' ? 2 : 1;
 
   return (
     <InputWrapper oneOf={oneOfValue}>
@@ -35,13 +42,15 @@ export default function SelectField({ field, fieldErrors, form }) {
         name={`gform_${formId}_${field.databaseId}`}
         onChange={value => {
           const selectedOption = options.find(o => o.value === value)?.label;
-          if (formId == 4 && field.databaseId == 8) {
+          // Switching away from "My store is not listed" hides "Other"
+          // (see textarea-field); clear it so stale text isn't submitted.
+          const storeOther = getStoreOtherFields(form);
+          if (
+            storeOther?.storeId === field.databaseId &&
+            selectedOption !== STORE_NOT_LISTED
+          ) {
             dispatch({
-              payload: {
-                hide: selectedOption == 'My store is not listed' ? false : true,
-                id: 9,
-                value: '',
-              },
+              payload: { id: storeOther.otherId, value: '' },
               type: 'updateFieldValue',
             });
           }

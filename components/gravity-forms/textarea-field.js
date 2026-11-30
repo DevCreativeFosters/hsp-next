@@ -3,6 +3,10 @@ import { useMemo } from 'react';
 import useGravityForm from '@hooks/useGravityForm';
 
 import Textarea from '@components/form/textarea';
+import {
+  STORE_NOT_LISTED,
+  getStoreOtherFields,
+} from '@components/gravity-forms/_helpers';
 
 const DEFAULT_VALUE = '';
 
@@ -15,6 +19,15 @@ export default function TextAreaField({ field, fieldErrors, form }) {
   const fieldError = useMemo(() => {
     return fieldErrors.find(fieldError => fieldError.id === id);
   }, [fieldErrors, id]);
+
+  // "Other" under the store dropdown only shows once "My store is not
+  // listed" is picked. Read live from the dropdown's value, so it also
+  // stays hidden after the form is reset.
+  const storeOther = getStoreOtherFields(form);
+  if (storeOther?.otherId === id) {
+    const storeValue = state.find(f => f.id === storeOther.storeId)?.value;
+    if (storeValue !== STORE_NOT_LISTED) return null;
+  }
 
   if (fieldValue?.hide) return null;
 

@@ -21,10 +21,12 @@ import { getGravityForm } from '@lib/api/get-gravity-form';
 
 import Loading from '@components/loading/loading';
 
+import { STORE_NOT_LISTED } from './_helpers';
+
 const GForm = lazy(() => import('./gform'));
 
 const storeNotListed = {
-  text: 'My store is not listed',
+  text: STORE_NOT_LISTED,
   value: 'store-not-listed',
 };
 

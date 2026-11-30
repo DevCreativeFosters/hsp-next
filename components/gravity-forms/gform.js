@@ -25,6 +25,11 @@ import DisclaimerTC from '@components/disclaimer-tc/disclaimer-tc';
 import Form from '@components/form/form';
 import Loading from '@components/loading/loading';
 
+import {
+  REGISTER_AS_GUEST_EVENT,
+  getRegistrationFields,
+  hasChosenRegisterAsGuest,
+} from './_helpers';
 import Confirmation from './confirmation';
 import GravityFormsField from './field';
 import styles from './gform.module.scss';
@@ -62,75 +67,73 @@ export default function GForm({
   const { getUserById, setUser, user } = useUserContext();
   const router = useRouter();
 
-  if (form.databaseId == 4) {
-    submitButton = false;
-  }
+  // Product registration form (found by its fields, not its ID, which
+  // differs between the testing and staging backends).
+  const registration = useMemo(() => getRegistrationFields(form), [form]);
 
-  const [showSubmitBtn, setShowSubmitBtn] = useState(submitButton);
+  // Registration: guests see the submit button only after choosing
+  // "Continue without an account"; logged-in users see it straight away.
+  const [registerAsGuest, setRegisterAsGuest] = useState(
+    hasChosenRegisterAsGuest,
+  );
+  useEffect(() => {
+    if (!registration) return undefined;
+    const onChoose = () => setRegisterAsGuest(true);
+    window.addEventListener(REGISTER_AS_GUEST_EVENT, onChoose);
+    return () => window.removeEventListener(REGISTER_AS_GUEST_EVENT, onChoose);
+  }, [registration]);
+  const hideSubmitBtn = registration
+    ? !user?.id && !registerAsGuest
+    : submitButton === false;
+
+  // Bumped by resetForm so the registration prefill runs again after
+  // "Back to the form" (reset clears every field value).
+  const [resetCount, setResetCount] = useState(0);
 
   useEffect(() => {
-    const fetchUser = async () => {
+    if (!registration) return undefined;
+    const setField = payload => dispatch({ payload, type: 'updateFieldValue' });
+
+    // Ties the registration to the account (Registered Products tab).
+    setField({
+      id: registration.userId,
+      value: user?.id ? String(user.id) : 'NA',
+    });
+    if (!user?.id) return undefined;
+
+    let cancelled = false;
+    (async () => {
       try {
         const userData = await getUserById(user.id);
+        if (cancelled || !userData) return;
         setUser(prevUser => ({ ...prevUser, ...userData }));
-        dispatch({
-          payload: {
-            id: 1,
+        if (registration.name) {
+          setField({
+            id: registration.name,
             nameValues: {
               first: userData.firstName || '',
               last: userData.lastName || '',
             },
-          },
-          type: 'updateFieldValue',
-        });
-        dispatch({
-          payload: {
+          });
+        }
+        if (registration.email) {
+          setField({
             emailValues: { value: userData.email || '' },
-            id: 2,
-          },
-          type: 'updateFieldValue',
-        });
-        dispatch({
-          payload: {
-            id: 3,
-            value: userData.phone || '',
-          },
-          type: 'updateFieldValue',
-        });
-        dispatch({
-          payload: {
-            id: 13,
-            value: String(user?.id),
-          },
-          type: 'updateFieldValue',
-        });
+            id: registration.email,
+          });
+        }
+        if (registration.phone) {
+          setField({ id: registration.phone, value: userData.phone || '' });
+        }
       } catch (err) {
         console.error('Failed to fetch user:', err);
       }
+    })();
+    return () => {
+      cancelled = true;
     };
-    if (form.databaseId == 4) {
-      if (user?.id) {
-        setShowSubmitBtn(true);
-        fetchUser();
-      } else {
-        dispatch({
-          payload: {
-            id: 13,
-            value: 'NA',
-          },
-          type: 'updateFieldValue',
-        });
-      }
-      dispatch({
-        payload: {
-          hide: true,
-          id: 9,
-          value: '',
-        },
-        type: 'updateFieldValue',
-      });
-    }
-  }, [form.databaseId, user?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [registration, resetCount, user?.id]);
 
   const [isLoading, setLoading] = useState(false);
   const [isSubmitted, setSubmitted] = useState(false);
@@ -150,6 +153,7 @@ export default function GForm({
     setSubmitted(false);
     setFieldErrors([]);
     setConfirmation(null);
+    setResetCount(count => count + 1);
   }, [dispatch, onReset]);
 
   const client = useMemo(() => {
@@ -189,8 +193,9 @@ export default function GForm({
         const gfFormConfirmation = response.data.submitGfForm.confirmation;
         const errors = response.data.submitGfForm.errors;
         if (!errors?.length) {
-          if (form.databaseId == 4 && user?.id) {
-            router.push(`/account/${user.role}#product-registration`);
+          // Only the retail portal has a Product Registration tab.
+          if (registration && user?.role === 'retail') {
+            router.push('/account/retail#product-registration');
           }
 
           // Combine field definitions with state values
@@ -294,7 +299,7 @@ export default function GForm({
               ref={submitRef}
               rightIcon={isLoading ? null : 'send'}
               size="large"
-              style={showSubmitBtn === false ? { display: 'none' } : {}}
+              style={hideSubmitBtn ? { display: 'none' } : {}}
               type="submit"
             >
               {form?.button?.text || 'Submit'} {isLoading && <Loading />}
