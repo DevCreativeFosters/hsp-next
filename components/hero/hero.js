@@ -31,6 +31,7 @@ export default function Hero({ slides, transition = 'fade' }) {
   const router = useRouter();
 
   const currentSlide = slides[currentSlideIndex];
+  const hasMultipleSlides = slides.length > 1;
 
   const handlePrev = useCallback(() => {
     setCurrentSlideIndex(prevIndex =>
@@ -226,46 +227,50 @@ export default function Hero({ slides, transition = 'fade' }) {
                 <div />
               )}
 
-              <div className={styles.slideDots}>
-                {slides.map((_, index) => (
-                  <div
-                    className={styles.dotContainer}
-                    key={index}
-                    onClick={() => handleSlideChange(index)}
-                  >
-                    <span
-                      className={clsx(
-                        styles.slideDot,
-                        currentSlideIndex === index && styles.active,
-                      )}
-                    />
-                  </div>
-                ))}
-              </div>
+              {hasMultipleSlides && (
+                <div className={styles.slideDots}>
+                  {slides.map((_, index) => (
+                    <div
+                      className={styles.dotContainer}
+                      key={index}
+                      onClick={() => handleSlideChange(index)}
+                    >
+                      <span
+                        className={clsx(
+                          styles.slideDot,
+                          currentSlideIndex === index && styles.active,
+                        )}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </Container>
       )}
-      <div className={styles.navArrowsOnly}>
-        <button
-          className={styles.prevButton}
-          onClick={e => {
-            e.stopPropagation();
-            handlePrev();
-          }}
-        >
-          <ArrowLeft />
-        </button>
-        <button
-          className={styles.nextButton}
-          onClick={e => {
-            e.stopPropagation();
-            handleNext();
-          }}
-        >
-          <ArrowRight />
-        </button>
-      </div>
+      {hasMultipleSlides && (
+        <div className={styles.navArrowsOnly}>
+          <button
+            className={styles.prevButton}
+            onClick={e => {
+              e.stopPropagation();
+              handlePrev();
+            }}
+          >
+            <ArrowLeft />
+          </button>
+          <button
+            className={styles.nextButton}
+            onClick={e => {
+              e.stopPropagation();
+              handleNext();
+            }}
+          >
+            <ArrowRight />
+          </button>
+        </div>
+      )}
     </div>
   );
 }
